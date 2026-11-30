@@ -1,3 +1,4 @@
+# Synced from a shared baseline by sync-dependabot.ps1. Change the baseline, not this copy.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -5,46 +6,35 @@ updates:
     schedule:
       interval: weekly
       day: saturday
-    # Wait a few days before proposing a new release (supply-chain buffer).
-    # Security updates ignore this.
+    # Supply-chain buffer for version updates. Security updates ignore this.
     cooldown:
       default-days: 3
+      semver-major-days: 14
     open-pull-requests-limit: 10
     ignore:
-      # TypeScript 7 (the native rewrite) isn't supported by typescript-eslint
-      # yet (its peer range stops at <6.1), so `npm ci` fails. Remove this once
-      # a typescript-eslint release accepts TypeScript 7.
+      # Remove once typescript-eslint supports TypeScript 7.
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
+      # Move this by hand along with the Node version.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
-      # All security fixes in one PR instead of one per advisory.
+      # Minor and patch security fixes share one PR.
+      # Major fixes match no group, so each gets its own PR.
       security:
         applies-to: security-updates
         patterns: ['*']
+        update-types: [minor, patch]
 
-      # Minor/patch updates, grouped by packages that move together. A package
-      # lands in the first group it matches, so order matters. Majors are left
-      # ungrouped so each one gets its own PR to review.
+      # Lockstep families, majors included. A package lands in the first group it matches.
       react:
         patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
-        update-types: [minor, patch]
       mui:
-        patterns: ['@mui/*', '@emotion/*', '@fontsource/*']
-        update-types: [minor, patch]
-      router-and-query:
-        patterns: ['react-router', '@tanstack/*']
-        update-types: [minor, patch]
-      build-and-test:
-        patterns:
-          - 'vite'
-          - '@vitejs/*'
-          - 'vitest'
-          - '@vitest/*'
-          - '@testing-library/*'
-          - 'jsdom'
-          - 'typescript'
-          - '@types/node'
-        update-types: [minor, patch]
+        patterns: ['@mui/*', '@emotion/*']
+      vitest:
+        patterns: ['vitest', '@vitest/*']
+
+      # Everything else: minor and patch grouped, each major on its own.
       lint-and-format:
         patterns:
           - 'eslint'
@@ -59,6 +49,7 @@ updates:
         patterns: ['*']
         update-types: [minor, patch]
 
+  # No cooldown block: Dependabot's default 3-day cooldown covers version updates.
   - package-ecosystem: github-actions
     directory: /
     schedule:
